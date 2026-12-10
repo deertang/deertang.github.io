@@ -11,7 +11,6 @@
   if (!platform) return;
 
   const button = document.getElementById('open-app');
-  const embedded = /wxwork|MicroMessenger|QQ\/|Weibo|Lark|DingTalk/i.test(ua);
   // Work WeChat: follow a real HTTPS link directly from the user's tap.
   // Do not consume the gesture with a scheme, timer, iframe or new window.
   if (/wxwork/i.test(ua)) {
@@ -19,7 +18,6 @@
     button.target = '_self';
     return;
   }
-  let frame = null;
   let timer = null;
   let pending = false;
   let leftPage = false;
@@ -28,8 +26,6 @@
     clearTimeout(timer);
     timer = null;
     pending = false;
-    if (frame) frame.remove();
-    frame = null;
   }
 
   function markDeparture() {
@@ -45,7 +41,7 @@
     window.location.assign(stores[platform]);
   }
 
-  function openApp() {
+  function scheduleFallback() {
     cancelFallback();
     if (document.visibilityState === 'hidden') return;
     leftPage = false;
@@ -58,22 +54,7 @@
       // A blocked-protocol prompt may delay this timer. Once the page is
       // visible again, still take the user to the store instead of doing nothing.
       goToStore();
-    }, 2500);
-    try {
-      if (embedded) {
-        // A rejected custom protocol must not replace the activation document
-        // and destroy its fallback timer in an embedded WebView.
-        frame = document.createElement('iframe');
-        frame.hidden = true;
-        frame.title = '打开排版小动物';
-        frame.src = scheme;
-        document.body.appendChild(frame);
-      } else {
-        window.location.assign(scheme);
-      }
-    } catch (_) {
-      goToStore();
-    }
+    }, 4000);
   }
 
   document.addEventListener('visibilitychange', () => {
@@ -85,9 +66,12 @@
       cancelFallback();
     }
   });
+  // Let the user's real tap follow the scheme anchor. In particular, do not
+  // replace it with an iframe or a scripted navigation in iOS / WeChat.
+  button.href = scheme;
   button.addEventListener('click', event => {
-    event.preventDefault();
-    openApp();
+    if (event.defaultPrevented || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    scheduleFallback();
   });
   // Only a user tap initiates an external app; loading the page never navigates.
 })();
