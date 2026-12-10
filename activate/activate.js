@@ -2,7 +2,7 @@
   'use strict';
   const scheme = 'tinytype://home';
   const stores = {
-    ios: 'https://apps.apple.com/cn/app/id6749688592',
+    ios: 'https://apps.apple.com/app/id6749688592',
     android: 'https://a.app.qq.com/o/simple.jsp?pkgname=com.tiny.type',
   };
   const ua = navigator.userAgent;
@@ -12,59 +12,76 @@
 
   const button = document.getElementById('open-app');
   let timer = null;
-  let pending = false;
-  let leftPage = false;
+  let phase = 'idle';
+  let deadline = 0;
+  let blurred = false;
 
-  function cancelFallback() {
+  function clearTimer() {
     clearTimeout(timer);
     timer = null;
-    pending = false;
   }
 
-  function markDeparture() {
-    if (!pending) return;
-    leftPage = true;
-    cancelFallback();
+  function reset() {
+    clearTimer();
+    phase = 'idle';
+    blurred = false;
+    button.href = scheme;
   }
 
   function goToStore() {
-    cancelFallback();
-    // A synthetic click on target=_blank can be blocked after the launch
-    // consumes user activation. Navigate this document, without a popup.
-    window.location.assign(stores[platform]);
-  }
-
-  function scheduleFallback() {
-    cancelFallback();
-    if (document.visibilityState === 'hidden') return;
-    leftPage = false;
-    pending = true;
-
-    // Browsers do not expose app installation state. A hidden/pagehide event
-    // cancels the store fallback; a visible page is only a best-effort failure signal.
-    timer = setTimeout(() => {
-      if (!pending || leftPage || document.visibilityState === 'hidden') return;
-      // A blocked-protocol prompt may delay this timer. Once the page is
-      // visible again, still take the user to the store instead of doing nothing.
-      goToStore();
-    }, 4000);
-  }
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') markDeparture();
-  });
-  window.addEventListener('pagehide', markDeparture);
-  window.addEventListener('pageshow', event => {
-    if (event.persisted) {
-      cancelFallback();
+    clearTimer();
+    if (phase === 'idle' || blurred || document.visibilityState === 'hidden') return;
+    // A navigation request is NOT proof that the host accepted it. Keep this
+    // attempt recoverable on focus, and make the existing button a native
+    // store link if an automatic navigation is ignored. No extra UI is added.
+    phase = 'store';
+    button.href = stores[platform];
+    try {
+      window.location.assign(stores[platform]);
+    } catch (_) {
+      // The same button can still be tapped as a real HTTPS link.
     }
+  }
+
+  function resumeFallback() {
+    clearTimer();
+    if (phase === 'idle' || blurred || document.visibilityState === 'hidden') return;
+    timer = setTimeout(goToStore, Math.max(100, deadline - Date.now()));
+  }
+
+  // Focus loss alone can be a system prompt, not a successful app launch.
+  // Pause navigation during that prompt; retry when focus returns. If a modal
+  // suspends JS without blur/focus events, the original timeout runs on resume.
+  window.addEventListener('blur', () => {
+    if (phase === 'idle') return;
+    blurred = true;
+    clearTimer();
   });
-  // Let the user's real tap follow the scheme anchor. In particular, do not
-  // replace it with an iframe or a scripted navigation in iOS / WeChat.
+  window.addEventListener('focus', () => {
+    blurred = false;
+    resumeFallback();
+  });
+  document.addEventListener('visibilitychange', () => {
+    // A real departure may be an app launch or tab switch: never send users
+    // to the store automatically after they return from either one.
+    if (document.visibilityState === 'hidden') reset();
+    else resumeFallback();
+  });
+  window.addEventListener('pagehide', reset);
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) reset();
+    else resumeFallback();
+  });
+
   button.href = scheme;
   button.addEventListener('click', event => {
     if (event.defaultPrevented || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    scheduleFallback();
+    if (phase === 'store') return; // Follow the HTTPS link with a real tap.
+    reset();
+    if (document.visibilityState === 'hidden') return;
+    phase = 'waiting';
+    deadline = Date.now() + 4000;
+    resumeFallback();
+    // Leave the native tinytype://home anchor click untouched.
   });
-  // Only a user tap initiates an external app; loading the page never navigates.
 })();
