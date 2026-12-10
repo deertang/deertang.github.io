@@ -1,8 +1,7 @@
 (() => {
   'use strict';
   const button = document.getElementById('open-app');
-  const downloads = document.getElementById('app-download');
-  if (!button || !downloads) return;
+  if (!button) return;
   let attempt = null;
 
   function cancel() {
@@ -10,19 +9,14 @@
     attempt = null;
   }
 
-  function showDownloads(current) {
+  function goToHomepage(current) {
     if (attempt !== current) return;
     if (document.visibilityState === 'hidden') {
       cancel();
       return;
     }
     cancel();
-    // Update the anchor without reloading or leaving the page.
-    window.history.replaceState(window.history.state, '', '#app-download');
-    downloads.scrollIntoView({
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-      block: 'start',
-    });
+    window.location.assign('https://tinytypezoo.com/');
   }
 
   function resume() {
@@ -30,15 +24,15 @@
     const current = attempt;
     clearTimeout(current.timer);
     const remaining = current.deadline - Date.now();
-    if (remaining <= 0) showDownloads(current);
-    else current.timer = setTimeout(() => showDownloads(current), remaining);
+    if (remaining <= 0) goToHomepage(current);
+    else current.timer = setTimeout(() => goToHomepage(current), remaining);
   }
 
   button.addEventListener('click', event => {
     if (event.defaultPrevented || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     cancel();
     if (document.visibilityState === 'hidden') return;
-    attempt = { deadline: Date.now() + 3000, timer: null };
+    attempt = { deadline: Date.now() + 2000, timer: null };
     resume();
     // Do not preventDefault: the user's tap follows tinytype://home directly.
   });
