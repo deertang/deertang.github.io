@@ -3,12 +3,12 @@ const links=[...document.querySelectorAll('nav a')],sections=links.map(a=>docume
 const header=document.querySelector('header');
 {
  const menu=header.querySelector('#phone-menu'),toggle=header.querySelector('#clip-toggle');
- const nav=header.querySelector('nav'),download=header.querySelector('.black');
+ const nav=header.querySelector('nav');
  const phone=matchMedia('(max-width:760px)');
  function placeNavigation(){
    if(menu.open)menu.close();
-   if(phone.matches)menu.querySelector('.clip-panel').append(nav,download);
-   else toggle.before(nav,download);
+   if(phone.matches)menu.querySelector('.clip-panel').append(nav);
+   else toggle.before(nav);
  }
  toggle.onclick=()=>{menu.showModal();menu.scrollTop=0;toggle.setAttribute('aria-expanded','true')};
  menu.onclose=()=>toggle.setAttribute('aria-expanded',String(menu.open));
