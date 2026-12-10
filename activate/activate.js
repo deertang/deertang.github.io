@@ -36,10 +36,11 @@
 
   function goToStore() {
     cancelFallback();
-    // Match the homepage's native HTTPS link, including its new-window target.
-    // Keep a real link visible if the host blocks a delayed navigation as well.
+    // A synthetic click on target=_blank can be blocked after the launch
+    // consumes user activation. Navigate this document, without a popup.
+    // Keep the manual link available if the host also denies navigation.
     storeLink.hidden = false;
-    storeLink.click();
+    window.location.assign(stores[platform]);
   }
 
   function openApp() {
@@ -47,6 +48,8 @@
     if (document.visibilityState === 'hidden') return;
     leftPage = false;
     pending = true;
+    // Remain usable even if a host visibility event cancels automatic fallback.
+    storeLink.hidden = false;
 
     // Browsers do not expose app installation state. A hidden/pagehide event
     // cancels the store fallback; a visible page is only a best-effort failure signal.

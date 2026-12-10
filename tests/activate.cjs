@@ -3,10 +3,10 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../activate/activate.js'), 'utf8');
 function page(ua, throws = false) {
-  const events = {}, timers = new Map(), urls = [], frames = [];
+  const events = {}, timers = new Map(), urls = [], frames = [], popupAttempts = [];
   let id = 0;
   const button = { addEventListener: (t, fn) => events.click = fn };
-  const store = { hidden: true, click() { urls.push(this.href); } };
+  const store = { hidden: true, click() { popupAttempts.push(this.href); /* WebView blocks the new window. */ } };
   const doc = {
     visibilityState: 'visible',
     getElementById: name => name === 'open-app' ? button : store,
@@ -19,7 +19,7 @@ function page(ua, throws = false) {
     window: { location: { assign: url => urls.push(url) }, addEventListener: (t, fn) => events[t] = fn },
     setTimeout: fn => { timers.set(++id, fn); return id; }, clearTimeout: id => timers.delete(id),
   });
-  return { events, doc, store, urls, frames, click() { events.click({ preventDefault() {} }); }, tick() { for (const [id, fn] of [...timers]) { timers.delete(id); fn(); } } };
+  return { events, doc, store, urls, frames, popupAttempts, click() { events.click({ preventDefault() {} }); }, tick() { for (const [id, fn] of [...timers]) { timers.delete(id); fn(); } } };
 }
 for (const [ua, destination] of [
   ['iPhone wxwork', 'https://apps.apple.com/cn/app/id6749688592'],
@@ -30,7 +30,7 @@ for (const [ua, destination] of [
   assert.equal(p.urls.length, 0); assert.equal(p.frames.length, 0);
   p.click(); assert.equal(p.frames[0].src, 'tinytype://home');
   assert.equal(p.urls.length, 0, 'scheme must not replace parent document');
-  p.tick(); assert.deepEqual(p.urls, [destination]); assert.equal(p.store.hidden, false);
+  p.tick(); assert.deepEqual(p.urls, [destination]); assert.equal(p.popupAttempts.length, 0); assert.equal(p.store.hidden, false);
   assert.equal(p.frames[0].removed, true);
   p = page(ua); p.click(); p.doc.visibilityState = 'hidden'; p.events.visibilitychange();
   p.doc.visibilityState = 'visible'; p.tick(); assert.equal(p.urls.length, 0);
