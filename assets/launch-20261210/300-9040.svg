@@ -1,0 +1,21 @@
+<svg preserveAspectRatio="none" width="513" height="99" viewBox="0 0 513 99" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g filter="url(#filter0_g_300_9040)">
+<use xlink:href="#stroke0_300_9040" fill="white"/>
+<mask id="stroke1_300_9040" fill="white">
+<use xlink:href="#stroke0_300_9040"/>
+</mask>
+<path d="M41.1214 97.1211H471.121C489.978 97.1211 499.406 97.1211 505.264 91.2632C511.121 85.4054 511.121 75.9773 511.121 57.1211V41.1211C511.121 22.2649 511.121 12.8368 505.264 6.97896C499.406 1.12109 489.978 1.12109 471.121 1.12109H41.1214C22.2652 1.12109 12.8371 1.12109 6.97926 6.97896C1.1214 12.8368 1.1214 22.2649 1.1214 41.1211V57.1211C1.1214 75.9773 1.1214 85.4054 6.97926 91.2632C12.8371 97.1211 22.2652 97.1211 41.1214 97.1211Z" stroke-width="4" stroke="black" mask="url(#stroke1_300_9040)"/>
+</g>
+<defs>
+<filter id="filter0_g_300_9040" x="2.563e-05" y="-0.000279546" width="512.243" height="98.2427" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feTurbulence type="fractalNoise" baseFrequency="0.053505823016166687 0.053505823016166687" numOctaves="3" seed="1663" />
+<feDisplacementMap in="shape" scale="2.2427465915679932" xChannelSelector="R" yChannelSelector="G" result="displacedImage" width="100%" height="100%" />
+<feMerge result="effect1_texture_300_9040">
+<feMergeNode in="displacedImage"/>
+</feMerge>
+</filter>
+<path id="stroke0_300_9040" d="M1.1214 41.1211C1.1214 22.2649 1.1214 12.8368 6.97926 6.97896C12.8371 1.12109 22.2652 1.12109 41.1214 1.12109H471.121C489.978 1.12109 499.406 1.12109 505.264 6.97896C511.121 12.8368 511.121 22.2649 511.121 41.1211V57.1211C511.121 75.9773 511.121 85.4054 505.264 91.2632C499.406 97.1211 489.978 97.1211 471.121 97.1211H41.1214C22.2652 97.1211 12.8371 97.1211 6.97926 91.2632C1.1214 85.4054 1.1214 75.9773 1.1214 57.1211V41.1211Z"/>
+</defs>
+</svg>
