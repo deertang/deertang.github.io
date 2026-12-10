@@ -2,7 +2,7 @@
   'use strict';
   const scheme = 'tinytype://home';
   const stores = {
-    ios: 'https://apps.apple.com/app/id6749688592',
+    ios: 'https://apps.apple.com/cn/app/id6749688592',
     android: 'https://a.app.qq.com/o/simple.jsp?pkgname=com.tiny.type',
   };
   const ua = navigator.userAgent;
@@ -11,7 +11,11 @@
   if (!platform) return;
 
   const button = document.getElementById('open-app');
-  const embedded = /MicroMessenger|QQ\/|Weibo/i.test(ua);
+  const embedded = /wxwork|MicroMessenger|QQ\/|Weibo|Lark|DingTalk/i.test(ua);
+  const storeLink = document.getElementById('store-fallback');
+  storeLink.href = stores[platform];
+  storeLink.textContent = platform === 'ios' ? '前往 App Store 下载' : '前往应用宝下载';
+  let frame = null;
   let timer = null;
   let pending = false;
   let leftPage = false;
@@ -20,6 +24,8 @@
     clearTimeout(timer);
     timer = null;
     pending = false;
+    if (frame) frame.remove();
+    frame = null;
   }
 
   function markDeparture() {
@@ -30,12 +36,11 @@
 
   function goToStore() {
     cancelFallback();
-    window.location.assign(stores[platform]);
+    // Match the homepage's native HTTPS link, including its new-window target.
+    // Keep a real link visible if the host blocks a delayed navigation as well.
+    storeLink.hidden = false;
+    storeLink.click();
   }
-
-  // Restricted in-app browsers use a normal HTTPS link from the user's tap.
-  // This also avoids relying on delayed navigation after a blocked scheme.
-  if (embedded) button.href = stores[platform];
 
   function openApp() {
     cancelFallback();
@@ -52,7 +57,17 @@
       goToStore();
     }, 2500);
     try {
-      window.location.assign(scheme);
+      if (embedded) {
+        // A rejected custom protocol must not replace the activation document
+        // and destroy its fallback timer in an embedded WebView.
+        frame = document.createElement('iframe');
+        frame.hidden = true;
+        frame.title = '打开排版小动物';
+        frame.src = scheme;
+        document.body.appendChild(frame);
+      } else {
+        window.location.assign(scheme);
+      }
     } catch (_) {
       goToStore();
     }
@@ -68,9 +83,8 @@
     }
   });
   button.addEventListener('click', event => {
-    if (embedded) return;
     event.preventDefault();
     openApp();
   });
-  if (!embedded) openApp();
+  // Only a user tap initiates an external app; loading the page never navigates.
 })();

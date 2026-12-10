@@ -1,0 +1,48 @@
+const vm = require('node:vm');
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const source = fs.readFileSync(require('node:path').join(__dirname, '../activate/activate.js'), 'utf8');
+function page(ua, throws = false) {
+  const events = {}, timers = new Map(), urls = [], frames = [];
+  let id = 0;
+  const button = { addEventListener: (t, fn) => events.click = fn };
+  const store = { hidden: true, click() { urls.push(this.href); } };
+  const doc = {
+    visibilityState: 'visible',
+    getElementById: name => name === 'open-app' ? button : store,
+    createElement: () => ({ remove() { this.removed = true; } }),
+    body: { appendChild(frame) { if (throws) throw Error('blocked'); frames.push(frame); } },
+    addEventListener: (t, fn) => events[t] = fn,
+  };
+  vm.runInNewContext(source, {
+    navigator: { userAgent: ua, platform: '', maxTouchPoints: 0 }, document: doc,
+    window: { location: { assign: url => urls.push(url) }, addEventListener: (t, fn) => events[t] = fn },
+    setTimeout: fn => { timers.set(++id, fn); return id; }, clearTimeout: id => timers.delete(id),
+  });
+  return { events, doc, store, urls, frames, click() { events.click({ preventDefault() {} }); }, tick() { for (const [id, fn] of [...timers]) { timers.delete(id); fn(); } } };
+}
+for (const [ua, destination] of [
+  ['iPhone wxwork', 'https://apps.apple.com/cn/app/id6749688592'],
+  ['iPhone MicroMessenger wxwork', 'https://apps.apple.com/cn/app/id6749688592'],
+  ['Android MicroMessenger wxwork', 'https://a.app.qq.com/o/simple.jsp?pkgname=com.tiny.type'],
+]) {
+  let p = page(ua);
+  assert.equal(p.urls.length, 0); assert.equal(p.frames.length, 0);
+  p.click(); assert.equal(p.frames[0].src, 'tinytype://home');
+  assert.equal(p.urls.length, 0, 'scheme must not replace parent document');
+  p.tick(); assert.deepEqual(p.urls, [destination]); assert.equal(p.store.hidden, false);
+  assert.equal(p.frames[0].removed, true);
+  p = page(ua); p.click(); p.doc.visibilityState = 'hidden'; p.events.visibilitychange();
+  p.doc.visibilityState = 'visible'; p.tick(); assert.equal(p.urls.length, 0);
+  p = page(ua); p.click(); p.events.pagehide(); p.tick(); assert.equal(p.urls.length, 0);
+  p = page(ua, true); p.click(); assert.deepEqual(p.urls, [destination]); p.tick(); assert.equal(p.urls.length, 1);
+  p = page(ua); p.click(); p.click(); p.tick(); assert.equal(p.urls.length, 1);
+}
+for (const ua of ['iPhone Safari', 'Android Chrome']) {
+  const p = page(ua); assert.equal(p.urls.length, 0); p.click();
+  assert.equal(p.urls[0], 'tinytype://home'); p.tick(); assert.ok(p.urls[1].startsWith('https://'));
+}
+const html = fs.readFileSync(require('node:path').join(__dirname, '../activate/index.html'), 'utf8');
+assert.match(html, /id="store-fallback"[^>]*target="_blank"[^>]*rel="noopener"/);
+assert.doesNotMatch(html, /下载 APP/);
+console.log('Passed: iOS/Android enterprise WebView isolation, blocked/throwing launch, store fallback, departure cancellation, retries, user gesture, native store anchor.');
