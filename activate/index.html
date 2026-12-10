@@ -8,27 +8,17 @@
   <title>打开排版小动物 · Tinytype</title>
   <link rel="icon" href="/1024.png">
   <link rel="canonical" href="https://tinytypezoo.com/activate/">
+  <link rel="stylesheet" href="/assets/redesign/site.css">
   <style>
-    *{box-sizing:border-box}body{margin:0;background:#fffac4;color:#171713;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;text-align:center}
-    main{min-height:100svh;max-width:520px;margin:auto;padding: max(40px,env(safe-area-inset-top)) 28px max(32px,env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center;align-items:center}
-    .logo{width:108px;margin-bottom:36px}.animals{width:100%;height:auto;max-width:400px;margin:26px 0 34px}h1{font-size:28px;line-height:1.4;margin:0 0 12px}p{font-size:15px;line-height:1.8;margin:0}#status{min-height:54px;color:#65614c}.actions{display:grid;gap:14px;width:100%;max-width:280px}a{color:inherit}button,.download{font:inherit;display:block;border-radius:16px;padding:16px 20px;text-decoration:none;cursor:pointer}button{background:#171713;color:white;border:1px solid #171713;font-weight:600;font-size:17px}.download{border:1px solid #171713;background:#fffff4}button:focus-visible,a:focus-visible{outline:3px solid #8b713f;outline-offset:5px}.help{font-size:13px;color:#65614c;margin-top:22px}.home{font-size:13px;margin-top:36px;text-underline-offset:4px}[hidden]{display:none!important}
+    .hero .stores.activation-action{display:flex;justify-content:center;align-items:flex-start}
+    .activation-action #open-app{position:static;display:flex;align-items:center;justify-content:center;width:max-content;min-height:55px;padding:0 24px;border:0;border-radius:14px;background:#000;color:#fff;font:400 16px/1.2 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;white-space:nowrap}
+    #open-app:focus-visible{outline:3px solid #8b713f;outline-offset:5px}
+    @media(max-width:760px){.hero .stores.activation-action{width:auto;height:126px}}
   </style>
+  <script src="/activate/navigation.js" defer></script>
   <script src="/activate/activate.js" defer></script>
 </head>
 <body>
-  <main>
-    <img class="logo" src="/assets/redesign/443-3454.svg" alt="Tinytype">
-    <h1>和小动物一起<br>记录生活</h1>
-    <p id="status" role="status" aria-live="polite">请在手机上打开此页面，前往排版小动物。</p>
-    <img class="animals" src="/assets/redesign/hero-animals-800.webp" width="800" height="347" alt="陪你记录生活的小动物们">
-    <div class="actions">
-      <button id="open-app" type="button" hidden>打开排版小动物</button>
-      <a id="ios-download" class="download" href="https://apps.apple.com/app/id6749688592">App Store 下载</a>
-      <a id="android-download" class="download" href="https://a.app.qq.com/o/simple.jsp?pkgname=com.tiny.type">Android 下载</a>
-    </div>
-    <p id="help" class="help">已安装 App？请用手机浏览器打开。</p>
-    <a class="home" href="/">返回官网</a>
-    <noscript><p class="help">请开启 JavaScript 以打开 App，或点击上方链接下载。</p></noscript>
-  </main>
+<header><a href="/"><img src="/assets/redesign/443-3454.svg" alt="Tinytype 首页" ></a><nav><a href="/#features">产品功能</a><a href="/#about">关于我们</a></nav><a class="black" href="#home">下载 APP</a><button type="button" id="clip-toggle" aria-label="展开导航" aria-haspopup="dialog" aria-controls="phone-menu" aria-expanded="false"><span class="clip-art" aria-hidden="true"></span></button><dialog id="phone-menu" aria-label="网站导航"><button class="clip-close" type="button" aria-label="关闭导航" autofocus></button><div class="clip-panel"></div></dialog></header><main><section class="hero" id="home"><h1>排版小动物<br>陪你记录的文字排版应用</h1><p>一群温暖的陪你记录的小动物</p><img class="hero-art" src="/assets/redesign/hero-animals-1200.webp" srcset="/assets/redesign/hero-animals-480.webp 480w, /assets/redesign/hero-animals-800.webp 800w, /assets/redesign/hero-animals-1200.webp 1200w, /assets/redesign/hero-animals-1800.webp 1800w, /assets/redesign/hero-animals-2560.webp 2560w" sizes="(max-width:760px) min(96vw, 550px), min(47.032vw, 83.612svh)" width="903" height="392" loading="eager" fetchpriority="high" alt="排版事务所的小动物们"><div class="stores activation-action"><a id="open-app" href="tinytype://home">打开App，记录生活</a></div></section></main>
 </body>
 </html>
