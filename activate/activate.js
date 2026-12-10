@@ -12,15 +12,11 @@
 
   const button = document.getElementById('open-app');
   const embedded = /wxwork|MicroMessenger|QQ\/|Weibo|Lark|DingTalk/i.test(ua);
-  const storeLink = document.getElementById('store-fallback');
-  storeLink.href = stores[platform];
-  storeLink.textContent = platform === 'ios' ? '前往 App Store 下载' : '前往应用宝下载';
   // Work WeChat: follow a real HTTPS link directly from the user's tap.
   // Do not consume the gesture with a scheme, timer, iframe or new window.
   if (/wxwork/i.test(ua)) {
     button.href = stores[platform];
     button.target = '_self';
-    storeLink.target = '_self';
     return;
   }
   let frame = null;
@@ -46,8 +42,6 @@
     cancelFallback();
     // A synthetic click on target=_blank can be blocked after the launch
     // consumes user activation. Navigate this document, without a popup.
-    // Keep the manual link available if the host also denies navigation.
-    storeLink.hidden = false;
     window.location.assign(stores[platform]);
   }
 
@@ -56,8 +50,6 @@
     if (document.visibilityState === 'hidden') return;
     leftPage = false;
     pending = true;
-    // Remain usable even if a host visibility event cancels automatic fallback.
-    storeLink.hidden = false;
 
     // Browsers do not expose app installation state. A hidden/pagehide event
     // cancels the store fallback; a visible page is only a best-effort failure signal.

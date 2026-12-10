@@ -30,7 +30,7 @@ for (const [ua, destination] of [
   assert.equal(p.urls.length, 0); assert.equal(p.frames.length, 0);
   p.click(); assert.equal(p.frames[0].src, 'tinytype://home');
   assert.equal(p.urls.length, 0, 'scheme must not replace parent document');
-  p.tick(); assert.deepEqual(p.urls, [destination]); assert.equal(p.popupAttempts.length, 0); assert.equal(p.store.hidden, false);
+  p.tick(); assert.deepEqual(p.urls, [destination]); assert.equal(p.popupAttempts.length, 0);
   assert.equal(p.frames[0].removed, true);
   p = page(ua); p.click(); p.doc.visibilityState = 'hidden'; p.events.visibilitychange();
   p.doc.visibilityState = 'visible'; p.tick(); assert.equal(p.urls.length, 0);
@@ -45,7 +45,6 @@ for (const [ua, destination] of [
   const p = page(ua);
   assert.equal(p.button.href, destination);
   assert.equal(p.button.target, '_self');
-  assert.equal(p.store.target, '_self');
   assert.equal(p.events.click, undefined, 'native store link must not be intercepted');
   assert.equal(p.timers.size, 0);
   assert.equal(p.frames.length, 0);
@@ -56,6 +55,6 @@ for (const ua of ['iPhone Safari', 'Android Chrome']) {
   assert.equal(p.urls[0], 'tinytype://home'); p.tick(); assert.ok(p.urls[1].startsWith('https://'));
 }
 const html = fs.readFileSync(require('node:path').join(__dirname, '../activate/index.html'), 'utf8');
-assert.match(html, /id="store-fallback"[^>]*target="_blank"[^>]*rel="noopener"/);
+assert.doesNotMatch(html, /store-fallback|前往 App Store 下载|前往应用宝下载/);
 assert.doesNotMatch(html, /下载 APP/);
 console.log('Passed: iOS/Android direct enterprise store links, other WebView isolation, blocked/throwing launch, store fallback, departure cancellation, retries, user gesture, native store anchor.');
