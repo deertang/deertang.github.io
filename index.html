@@ -1518,7 +1518,22 @@ addEventListener('keydown',event=>{
 });
 function followSceneLink(){
  const i=scenes.findIndex(scene=>'#'+scene.id===location.hash);
- if(i<0)return;
+ if(i<0){
+   const target=[homeSection,featureTrack,honorsSection,aboutSection].find(section=>'#'+section.id===location.hash);
+   if(!target)return;
+   // Resolve chapter links after responsive layout and media have initialized.
+   clearTimeout(settleTimer);
+   clearPhoneStop();
+   honorsArrivalPending=false;holdingHonorsWheel=false;honorsRestUntil=0;
+   nativeAboutReturn=false;landing=null;
+   clickedTab=sections.indexOf(target);
+   selectTab(clickedTab,true);
+   target.scrollIntoView({behavior:'instant',block:'start'});
+   previousFeatureTop=null;
+   updateScene();
+   update();
+   return;
+ }
  (phonePaging()?phoneStageStops.children[i]:featureTrack).scrollIntoView({behavior:'instant'});
  previousFeatureTop=null;
  sceneIndex=i;
@@ -1532,4 +1547,26 @@ new ResizeObserver(updateScene).observe(featureStage);
 addEventListener('hashchange',followSceneLink);
 addEventListener('load',followSceneLink);
 updateScene();
+requestAnimationFrame(followSceneLink);
+// Keep a direct chapter link aligned while fonts and responsive media settle.
+// Stop as soon as the visitor interacts, so normal scrolling stays unrestricted.
+if([homeSection,featureTrack,honorsSection,aboutSection].some(section=>'#'+section.id===location.hash)){
+ const initialHash=location.hash;
+ let anchoring=true,anchorFrame;
+ const alignInitialChapter=()=>{
+   if(!anchoring || location.hash!==initialHash)return;
+   cancelAnimationFrame(anchorFrame);
+   anchorFrame=requestAnimationFrame(followSceneLink);
+ };
+ const anchorObserver=new ResizeObserver(alignInitialChapter);
+ for(const section of [homeSection,featureTrack,honorsSection,aboutSection])anchorObserver.observe(section);
+ const stopAnchoring=()=>{
+   anchoring=false;
+   cancelAnimationFrame(anchorFrame);
+   anchorObserver.disconnect();
+   for(const type of ['pointerdown','touchstart','wheel','keydown','hashchange'])removeEventListener(type,stopAnchoring);
+ };
+ for(const type of ['pointerdown','touchstart','wheel','keydown','hashchange'])addEventListener(type,stopAnchoring,{passive:true});
+ document.fonts.ready.then(alignInitialChapter);
+}
 </script></html>
