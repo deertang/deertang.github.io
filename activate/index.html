@@ -8,23 +8,36 @@
   <title>打开排版小动物 · Tinytype</title>
   <link rel="icon" href="/1024.png">
   <link rel="canonical" href="https://tinytypezoo.com/activate/">
-  <link rel="preload" href="/activate/title.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/activate/title-v2.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/redesign/site.css">
   <style>
-    @font-face{font-family:ActivationHeading;src:url('/activate/title.woff2') format('woff2');font-display:swap}
+    @font-face{font-family:ActivationHeading;src:url('/activate/title-v2.woff2') format('woff2');font-display:swap}
     .hero h1{font-family:ActivationHeading,sans-serif}
-    .hero .stores.activation-action{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:360px;max-width:90vw;height:auto}
+    .hero .stores.activation-action{display:grid;grid-template-columns:1fr;gap:14px;width:200px;max-width:90vw;height:auto}
     .activation-action>a{position:static;display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:55px;padding:0 18px;border:0;border-radius:14px;background:#000;color:#fff;font:400 16px/1.2 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;white-space:nowrap}
     .activation-action #open-app{grid-column:1/-1}
     .activation-action .store-icon{width:21px;height:24px;flex:none;fill:currentColor}
     .activation-action>a:focus-visible{outline:3px solid #8b713f;outline-offset:5px}
     @media(max-width:760px){.hero .stores.activation-action{grid-template-columns:1fr;width:200px;gap:16px;margin-bottom:24px}}
+    .download-screen{min-height:100svh;background:#fffff4;display:flex;flex-direction:column;align-items:center;text-align:center;padding:max(130px,calc(160 * var(--u) + 24px)) 24px 40px;gap:20px}
+    .download-screen .eyebrow{margin:0;font:400 18px/1.5 var(--lan)}
+    .download-screen h2{margin:0;font:400 clamp(28px,3vw,44px)/1.25 ActivationHeading,sans-serif;letter-spacing:-.05em}
+    .download-art{display:block;width:min(76vw,600px,57svh);height:auto;margin:12px 0}
+    .download-actions{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:360px;max-width:90vw}
+    header.feature-header{background:#fffff4}
+    @media(max-width:760px){.download-screen{padding:110px 0 48px;gap:20px}.download-screen .eyebrow{font-size:16px}.download-screen h2{font-size:28px}.download-art{width:96vw;margin:20px 0 12px}.download-actions{grid-template-columns:1fr;width:200px}}
   </style>
-  <script src="/activate/navigation.js?v=remove-download-1" defer></script>
+  <script src="/activate/navigation.js?v=second-screen-2" defer></script>
 </head>
 <body>
 <header><a href="/"><img src="/assets/redesign/443-3454.svg" alt="Tinytype 首页" ></a><nav><a href="/#features">产品功能</a><a href="/#about">关于我们</a></nav><button type="button" id="clip-toggle" aria-label="展开导航" aria-haspopup="dialog" aria-controls="phone-menu" aria-expanded="false"><span class="clip-art" aria-hidden="true"></span></button><dialog id="phone-menu" aria-label="网站导航"><button class="clip-close" type="button" aria-label="关闭导航" autofocus></button><div class="clip-panel"></div></dialog></header><main><section class="hero" id="home"><h1>排版小动物<br>陪你记录的文字排版应用</h1><p>一群温暖的陪你记录的小动物</p><img class="hero-art" src="/assets/redesign/hero-animals-1200.webp" srcset="/assets/redesign/hero-animals-480.webp 480w, /assets/redesign/hero-animals-800.webp 800w, /assets/redesign/hero-animals-1200.webp 1200w, /assets/redesign/hero-animals-1800.webp 1800w, /assets/redesign/hero-animals-2560.webp 2560w" sizes="(max-width:760px) min(96vw, 550px), min(47.032vw, 83.612svh)" width="903" height="392" loading="eager" fetchpriority="high" alt="排版事务所的小动物们"><div class="stores activation-action"><a id="open-app" href="tinytype://home">打开App，记录生活</a>
-<a id="ios-download" href="https://apps.apple.com/app/id6749688592"><svg class="store-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.54c.03 3.25 2.85 4.33 2.88 4.35-.02.08-.45 1.54-1.48 3.05-.89 1.3-1.82 2.59-3.28 2.62-1.44.03-1.9-.85-3.55-.85-1.64 0-2.16.82-3.52.88-1.41.05-2.48-1.41-3.38-2.7-1.84-2.65-3.24-7.49-1.35-10.76.94-1.62 2.62-2.65 4.45-2.68 1.39-.03 2.7.94 3.55.94.85 0 2.45-1.16 4.13-.99.7.03 2.66.28 3.92 2.12-.1.06-2.34 1.36-2.37 4.02M14.35 4.65c.74-.9 1.24-2.16 1.1-3.41-1.07.04-2.37.72-3.14 1.62-.69.79-1.29 2.05-1.13 3.26 1.2.09 2.43-.61 3.17-1.47"/></svg><span>App Store</span></a>
-<a id="android-download" href="https://a.app.qq.com/o/simple.jsp?pkgname=com.tiny.type"><svg class="store-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7.2 5.2-1.4-2.4.7-.4L8 4.8a9 9 0 0 1 8 0l1.5-2.4.7.4-1.4 2.4A6 6 0 0 1 19 10H5a6 6 0 0 1 2.2-4.8M5 11h14v8a1 1 0 0 1-1 1h-1v2a1 1 0 0 1-2 0v-2H9v2a1 1 0 0 1-2 0v-2H6a1 1 0 0 1-1-1M2 11a1 1 0 0 1 2 0v7a1 1 0 0 1-2 0m18-7a1 1 0 0 1 2 0v7a1 1 0 0 1-2 0"/><circle cx="8.5" cy="7.5" r=".8" fill="#000"/><circle cx="15.5" cy="7.5" r=".8" fill="#000"/></svg><span>Android</span></a></div></section></main>
+
+</div></section><section class="download-screen" id="app-download" aria-labelledby="download-title">
+<p class="eyebrow">记录和排版</p>
+<h2 id="download-title">让你的碎碎念变好看</h2>
+<img class="download-art" src="/assets/launch-20261210/paper-fan.webp" width="820" height="662" loading="lazy" decoding="async" alt="手机日记与展开的多款排版纸张模板">
+<div class="activation-action download-actions"><a id="ios-download" href="https://apps.apple.com/app/id6749688592"><svg class="store-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 12.54c.03 3.25 2.85 4.33 2.88 4.35-.02.08-.45 1.54-1.48 3.05-.89 1.3-1.82 2.59-3.28 2.62-1.44.03-1.9-.85-3.55-.85-1.64 0-2.16.82-3.52.88-1.41.05-2.48-1.41-3.38-2.7-1.84-2.65-3.24-7.49-1.35-10.76.94-1.62 2.62-2.65 4.45-2.68 1.39-.03 2.7.94 3.55.94.85 0 2.45-1.16 4.13-.99.7.03 2.66.28 3.92 2.12-.1.06-2.34 1.36-2.37 4.02M14.35 4.65c.74-.9 1.24-2.16 1.1-3.41-1.07.04-2.37.72-3.14 1.62-.69.79-1.29 2.05-1.13 3.26 1.2.09 2.43-.61 3.17-1.47"/></svg><span>App Store</span></a>
+<a id="android-download" href="https://a.app.qq.com/o/simple.jsp?pkgname=com.tiny.type"><svg class="store-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7.2 5.2-1.4-2.4.7-.4L8 4.8a9 9 0 0 1 8 0l1.5-2.4.7.4-1.4 2.4A6 6 0 0 1 19 10H5a6 6 0 0 1 2.2-4.8M5 11h14v8a1 1 0 0 1-1 1h-1v2a1 1 0 0 1-2 0v-2H9v2a1 1 0 0 1-2 0v-2H6a1 1 0 0 1-1-1M2 11a1 1 0 0 1 2 0v7a1 1 0 0 1-2 0m18-7a1 1 0 0 1 2 0v7a1 1 0 0 1-2 0"/><circle cx="8.5" cy="7.5" r=".8" fill="#000"/><circle cx="15.5" cy="7.5" r=".8" fill="#000"/></svg><span>Android</span></a></div>
+</section></main>
 </body>
 </html>
