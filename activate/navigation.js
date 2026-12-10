@@ -4,12 +4,11 @@
   const menu = header.querySelector('#phone-menu');
   const toggle = header.querySelector('#clip-toggle');
   const nav = header.querySelector('nav');
-  const download = header.querySelector('.black');
   const phone = matchMedia('(max-width:760px)');
   function placeNavigation() {
     if (menu.open) menu.close();
-    if (phone.matches) menu.querySelector('.clip-panel').append(nav, download);
-    else toggle.before(nav, download);
+    if (phone.matches) menu.querySelector('.clip-panel').append(nav);
+    else toggle.before(nav);
   }
   toggle.addEventListener('click', () => {
     menu.showModal();
