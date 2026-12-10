@@ -15,6 +15,14 @@
   const storeLink = document.getElementById('store-fallback');
   storeLink.href = stores[platform];
   storeLink.textContent = platform === 'ios' ? '前往 App Store 下载' : '前往应用宝下载';
+  // Work WeChat: follow a real HTTPS link directly from the user's tap.
+  // Do not consume the gesture with a scheme, timer, iframe or new window.
+  if (/wxwork/i.test(ua)) {
+    button.href = stores[platform];
+    button.target = '_self';
+    storeLink.target = '_self';
+    return;
+  }
   let frame = null;
   let timer = null;
   let pending = false;
