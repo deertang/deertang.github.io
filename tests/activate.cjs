@@ -24,7 +24,7 @@ function page(ua) {
     tick() { for (const [id, { fn }] of [...timers]) { timers.delete(id); fn(); } },
   };
 }
-for (const ua of ['iPhone Safari', 'iPhone MicroMessenger', 'Android Chrome', 'Android MicroMessenger']) {
+for (const ua of ['iPhone Safari', 'iPhone MicroMessenger', 'iPhone MicroMessenger wxwork/4.1', 'iPhone hi', 'Android Chrome', 'Android MicroMessenger', 'Android wxwork/4.1', 'Android hi']) {
   let p = page(ua);
   assert.equal(p.timers.size, 0); assert.equal(p.navigations.length, 0);
   assert.equal(p.click().defaultPrevented, false, 'real scheme click must remain native');
@@ -39,13 +39,7 @@ for (const ua of ['iPhone Safari', 'iPhone MicroMessenger', 'Android Chrome', 'A
   p = page(ua); p.click({ metaKey: true }); assert.equal(p.timers.size, 0);
   p = page(ua); p.click(); p.events.pageshow({ persisted: true }); p.tick(); assert.equal(p.navigations.length, 0);
 }
-for (const ua of ['iPhone MicroMessenger wxwork/4.1', 'Android wxwork/4.1']) {
-  const p = page(ua);
-  assert.equal(p.button.href, ua.startsWith('iPhone') ? 'https://apps.apple.com/cn/app/id6749688592' : 'https://a.app.qq.com/o/simple.jsp?pkgname=com.tiny.type');
-  assert.equal(p.button.target, '_self'); assert.equal(p.events.click, undefined);
-  assert.equal(p.timers.size, 0); assert.equal(p.navigations.length, 0);
-}
 const html = fs.readFileSync(path.join(__dirname, '../activate/index.html'), 'utf8');
 assert.match(html, /id="open-app" href="tinytype:\/\/home"/);
 assert.doesNotMatch(html, /store-fallback|前往 App Store 下载|前往应用宝下载|下载 APP/);
-console.log('Passed: native Safari/WeChat scheme anchor, no interception/iframe, 4-second platform fallback, departure cancellation, retry/history, separate enterprise store links.');
+console.log('Passed: native Safari/WeChat scheme anchor, no interception/iframe, 4-second platform fallback, departure cancellation, retry/history, enterprise and hi browsers app-first.');

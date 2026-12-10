@@ -11,13 +11,6 @@
   if (!platform) return;
 
   const button = document.getElementById('open-app');
-  // Work WeChat: follow a real HTTPS link directly from the user's tap.
-  // Do not consume the gesture with a scheme, timer, iframe or new window.
-  if (/wxwork/i.test(ua)) {
-    button.href = stores[platform];
-    button.target = '_self';
-    return;
-  }
   let timer = null;
   let pending = false;
   let leftPage = false;
