@@ -15,7 +15,6 @@
   let timer = null;
   let pending = false;
   let leftPage = false;
-  let startedAt = 0;
 
   function cancelFallback() {
     clearTimeout(timer);
@@ -29,28 +28,33 @@
     cancelFallback();
   }
 
+  function goToStore() {
+    cancelFallback();
+    window.location.assign(stores[platform]);
+  }
+
+  // Restricted in-app browsers use a normal HTTPS link from the user's tap.
+  // This also avoids relying on delayed navigation after a blocked scheme.
+  if (embedded) button.href = stores[platform];
+
   function openApp() {
     cancelFallback();
     if (document.visibilityState === 'hidden') return;
     leftPage = false;
     pending = true;
-    startedAt = Date.now();
 
     // Browsers do not expose app installation state. A hidden/pagehide event
     // cancels the store fallback; a visible page is only a best-effort failure signal.
     timer = setTimeout(() => {
-      const elapsed = Date.now() - startedAt;
       if (!pending || leftPage || document.visibilityState === 'hidden') return;
-      cancelFallback();
-      // A suspended tab or long-lived browser prompt is not evidence of failure.
-      if (elapsed > 5000) return;
-
-      window.location.assign(stores[platform]);
+      // A blocked-protocol prompt may delay this timer. Once the page is
+      // visible again, still take the user to the store instead of doing nothing.
+      goToStore();
     }, 2500);
     try {
       window.location.assign(scheme);
     } catch (_) {
-      // Keep the store fallback if the browser blocks the scheme.
+      goToStore();
     }
   }
 
@@ -64,6 +68,7 @@
     }
   });
   button.addEventListener('click', event => {
+    if (embedded) return;
     event.preventDefault();
     openApp();
   });
