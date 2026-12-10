@@ -2,6 +2,17 @@
   'use strict';
   const button = document.getElementById('open-app');
   if (!button) return;
+  const iosLink = 'https://t.tinytypecdn.com/app/home';
+  const androidStore = 'https://a.app.qq.com/o/simple.jsp?pkgname=com.tiny.type';
+  const ua = navigator.userAgent;
+  const isAndroid = /Android/i.test(ua);
+  const isIOS = /iPhone|iPad|iPod/i.test(ua)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  // Use a native HTTPS link on iOS, with no scheme attempt or fallback timer.
+  button.href = iosLink;
+  if (isIOS || !isAndroid) return;
+  button.href = 'tinytype://home';
   let attempt = null;
 
   function cancel() {
@@ -9,14 +20,14 @@
     attempt = null;
   }
 
-  function goToHomepage(current) {
+  function goToAndroidStore(current) {
     if (attempt !== current) return;
     if (document.visibilityState === 'hidden') {
       cancel();
       return;
     }
     cancel();
-    window.location.assign('https://tinytypezoo.com/');
+    window.location.assign(androidStore);
   }
 
   function resume() {
@@ -24,8 +35,8 @@
     const current = attempt;
     clearTimeout(current.timer);
     const remaining = current.deadline - Date.now();
-    if (remaining <= 0) goToHomepage(current);
-    else current.timer = setTimeout(() => goToHomepage(current), remaining);
+    if (remaining <= 0) goToAndroidStore(current);
+    else current.timer = setTimeout(() => goToAndroidStore(current), remaining);
   }
 
   button.addEventListener('click', event => {
