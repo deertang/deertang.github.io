@@ -2,10 +2,11 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const html = fs.readFileSync(path.join(__dirname, '../activate/index.html'), 'utf8');
+const androidStore = 'https://a.app.qq.com/o/simple.jsp?pkgname=com.tiny.type';
 for (const [id, href] of [
   ['open-app', '#app-download'],
   ['ios-download', 'https://apps.apple.com/app/id6749688592'],
-  ['android-download', 'https://a.app.qq.com/o/simple.jsp?pkgname=com.tiny.type'],
+  ['android-download', androidStore],
 ]) assert.ok(html.includes(`id="${id}" href="${href}"`));
 assert.doesNotMatch(html, /<iframe|onclick=/);
 console.log('Three target URLs verified; no iframe or inline click handlers.');
@@ -15,7 +16,8 @@ function page(userAgent = 'Android Chrome', platform = '', maxTouchPoints = 0, d
   const events = {}, timers = new Map(), navigations = [];
   let now = 0, serial = 0;
   const button = { href: '#app-download', addEventListener: (type, fn) => events.click = fn };
-  const document = { visibilityState: 'visible', getElementById: () => button, addEventListener: (type, fn) => events[type] = fn };
+  const elements = { 'open-app': button, 'android-download': { href: androidStore } };
+  const document = { visibilityState: 'visible', getElementById: id => elements[id], addEventListener: (type, fn) => events[type] = fn };
   vm.runInNewContext(source, {
     navigator: { userAgent, platform, maxTouchPoints, userAgentData: dataPlatform ? { platform: dataPlatform } : undefined },
     document, Date: { now: () => now },
@@ -54,13 +56,30 @@ for (const [ua, url, platform, touch, data] of [
   assert.equal(p.button.href, '#app-download');
   assert.equal(p.click().defaultPrevented, true);
   assert.deepEqual(p.navigations, [url]);
-  p.advance(10000);
-  assert.equal(p.timers.size, 0);
+  p.advance(2999);
   assert.deepEqual(p.navigations, [url]);
+  p.advance(1);
+  assert.equal(p.timers.size, 0);
+  assert.deepEqual(p.navigations, url === androidLink ? [url, androidStore] : [url]);
+}
+for (const event of ['visibilitychange', 'pagehide']) {
+  const p = page();
   p.click();
-  assert.deepEqual(p.navigations, [url, url]);
+  p.document.visibilityState = event === 'visibilitychange' ? 'hidden' : 'visible';
+  p.events[event]();
+  p.document.visibilityState = 'visible';
+  p.advance(3000);
+  assert.deepEqual(p.navigations, [androidLink]);
 }
+const retry = page();
+retry.click();
+retry.advance(2000);
+retry.click();
+retry.advance(1000);
+assert.deepEqual(retry.navigations, [androidLink, androidLink]);
+retry.advance(2000);
+assert.deepEqual(retry.navigations, [androidLink, androidLink, androidStore]);
 for (const extra of [{ctrlKey: true}, {button: 1}, {defaultPrevented: true}]) {
-  const p = page(); p.click(extra); assert.equal(p.navigations.length, 0);
+  const p = page(); p.click(extra); assert.equal(p.navigations.length, 0); assert.equal(p.timers.size, 0);
 }
-console.log('Clicking Open App assigns the platform URL to window.location.href without a fallback timer.');
+console.log('Android launches immediately and falls back after 3 seconds only while the page stays visible.');
