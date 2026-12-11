@@ -4,14 +4,23 @@
   if (!button) return;
   const iosLink = 'https://t.tinytypecdn.com/app/home';
   const androidStore = 'https://a.app.qq.com/o/simple.jsp?pkgname=com.tiny.type';
-  const ua = navigator.userAgent;
-  const isAndroid = /Android/i.test(ua);
-  const isIOS = /iPhone|iPad|iPod/i.test(ua)
-    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const ua = navigator.userAgent || '';
+  const devicePlatform = navigator.userAgentData?.platform || '';
+  const isAndroid = /Android/i.test(ua) || /Android/i.test(devicePlatform);
+  const isHarmony = /OpenHarmony|HarmonyOS|ArkWeb/i.test(ua)
+    || /OpenHarmony|HarmonyOS/i.test(devicePlatform);
+  const useAndroidStore = isAndroid || isHarmony;
+  const isIOS = !useAndroidStore && (/iPhone|iPad|iPod/i.test(ua)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
-  // Use a native HTTPS link on iOS, with no scheme attempt or fallback timer.
-  button.href = iosLink;
-  if (isIOS || !isAndroid) return;
+  // Never use the iOS link as a catch-all. Unknown platforms and a delayed
+  // script retain the neutral download-section anchor provided by the HTML.
+  button.href = '#app-download';
+  if (isIOS) {
+    button.href = iosLink;
+    return;
+  }
+  if (!useAndroidStore) return;
   button.href = 'tinytype://home';
   let attempt = null;
 
