@@ -4,6 +4,7 @@
   if (!button) return;
   const report = window.tinytypeLaunchReport || (() => {});
   const iosLink = 'https://t.tinytypecdn.com/app/home';
+  const androidLink = 'slytherin://journey_detail?journey_id=157276';
   const ua = navigator.userAgent || '';
   const devicePlatform = navigator.userAgentData?.platform || '';
   const isAndroid = /Android/i.test(ua) || /Android/i.test(devicePlatform);
@@ -13,21 +14,13 @@
   const isIOS = !useAndroidStore && (/iPhone|iPad|iPod/i.test(ua)
     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
-  // Preserve the neutral HTML anchor until platform routing is initialized.
+  const url = isAndroid ? androidLink : (isIOS ? iosLink : 'slytherin://home');
   report('platform', { isAndroid, isHarmony, isIOS, useAndroidStore });
-  button.href = '#app-download';
-  if (isIOS) {
-    button.href = iosLink;
-    report('route', { href: button.href });
-    return;
-  }
-  // Non-iOS clicks launch only; the previous fallback timer is removed.
-  button.href = 'slytherin://home';
-  report('route', { href: button.href });
+  report('route', { url });
   button.addEventListener('click', event => {
     if (event.defaultPrevented || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    report('scheme-request', { url: 'slytherin://home' });
-    window.location.href = 'slytherin://home';
+    report(isIOS ? 'universal-link-request' : 'scheme-request', { url });
+    window.location.href = url;
   });
 })();

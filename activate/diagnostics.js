@@ -29,5 +29,5 @@
   window.addEventListener('pageshow', event => report('pageshow', { persisted: event.persisted }));
   window.addEventListener('blur', () => report('blur'));
   window.addEventListener('focus', () => report('focus'));
-  document.getElementById('open-app')?.addEventListener('click', event => report('tap', { href: event.currentTarget.href, visibility: document.visibilityState }), true);
+  document.getElementById('open-app')?.addEventListener('click', () => report('tap', { visibility: document.visibilityState }), true);
 })();

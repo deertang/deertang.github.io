@@ -20,7 +20,7 @@ function page(userAgent = 'Android Chrome', platform = '', maxTouchPoints = 0, d
     navigator: { userAgent, platform, maxTouchPoints, userAgentData: dataPlatform ? { platform: dataPlatform } : undefined },
     document, Date: { now: () => now },
     window: { addEventListener: (type, fn) => events[type] = fn,
-      location: { set href(url) { navigations.push(url); }, assign: url => navigations.push(url) } },
+      location: { set href(url) { navigations.push(url); } } },
     setTimeout: (fn, delay) => { timers.set(++serial, { fn, at: now + delay }); return serial; },
     clearTimeout: id => timers.delete(id),
   });
@@ -34,30 +34,33 @@ for (const [ua, platform, touch] of [
   ['iPad', '', 0], ['Macintosh', 'MacIntel', 5],
 ]) {
   const p = page(ua, platform, touch);
-  assert.equal(p.button.href, 'https://t.tinytypecdn.com/app/home');
-  assert.equal(p.events.click, undefined);
-  assert.equal(p.click().defaultPrevented, false);
-  p.advance(10000); assert.equal(p.timers.size, 0); assert.equal(p.navigations.length, 0);
-}
-for (const [ua, platform, touch, data] of [
-  ['Android Chrome'], ['Android MicroMessenger'], ['Android wxwork'],
-  ['Phone OpenHarmony 5.0 ArkWeb Xiaohongshu'], ['Phone HarmonyOS 6.0 Xiaohongshu'],
-  ['ArkWeb Mobile'], ['Windows'], ['Linux x86_64'], [''],
-  ['Unknown embedded browser'], ['iPhone compatible Android'],
-  ['Macintosh', 'MacIntel', 5, 'Android'],
-  ['Linux x86_64', '', 0, 'Android'],
-]) {
-  const p = page(ua, platform, touch, data);
-  assert.equal(p.button.href, 'slytherin://home');
+  assert.equal(p.button.href, '#app-download');
   assert.equal(p.click().defaultPrevented, true);
-  assert.deepEqual(p.navigations, ['slytherin://home']);
   p.advance(10000);
   assert.equal(p.timers.size, 0);
-  assert.deepEqual(p.navigations, ['slytherin://home']);
+  assert.deepEqual(p.navigations, ['https://t.tinytypecdn.com/app/home']);
+}
+const androidLink = 'slytherin://journey_detail?journey_id=157276';
+const homeLink = 'slytherin://home';
+for (const [ua, url, platform, touch, data] of [
+  ['Android Chrome', androidLink], ['Android MicroMessenger', androidLink], ['Android wxwork', androidLink],
+  ['Phone OpenHarmony 5.0 ArkWeb Xiaohongshu', homeLink], ['Phone HarmonyOS 6.0 Xiaohongshu', homeLink],
+  ['ArkWeb Mobile', homeLink], ['Windows', homeLink], ['Linux x86_64', homeLink], ['', homeLink],
+  ['Unknown embedded browser', homeLink], ['iPhone compatible Android', androidLink],
+  ['Macintosh', androidLink, 'MacIntel', 5, 'Android'],
+  ['Linux x86_64', androidLink, '', 0, 'Android'],
+]) {
+  const p = page(ua, platform, touch, data);
+  assert.equal(p.button.href, '#app-download');
+  assert.equal(p.click().defaultPrevented, true);
+  assert.deepEqual(p.navigations, [url]);
+  p.advance(10000);
+  assert.equal(p.timers.size, 0);
+  assert.deepEqual(p.navigations, [url]);
   p.click();
-  assert.deepEqual(p.navigations, ['slytherin://home', 'slytherin://home']);
+  assert.deepEqual(p.navigations, [url, url]);
 }
 for (const extra of [{ctrlKey: true}, {button: 1}, {defaultPrevented: true}]) {
   const p = page(); p.click(extra); assert.equal(p.navigations.length, 0);
 }
-console.log('iOS keeps its native HTTPS link; every non-iOS platform assigns slytherin://home with no fallback timer, including repeated clicks.');
+console.log('Clicking Open App assigns the platform URL to window.location.href without a fallback timer.');
