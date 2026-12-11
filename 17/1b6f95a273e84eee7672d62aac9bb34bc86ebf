@@ -1,0 +1,23 @@
+tests/activate.cjs
+  s_613d3153cbc790::t_f26e650e917a15 43
+activate/activate.js
+  s_613d3153cbc790::t_f26e650e917a15 7
+activate/index.html
+  s_613d3153cbc790::t_f26e650e917a15 30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "171b6f95a273e84eee7672d62aac9bb34bc86ebf",
+  "prompts": {},
+  "sessions": {
+    "s_613d3153cbc790": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a264c4-6ce0-7351-bb74-2fe71b1f3ff9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "xingqiu <xingqiu@xiaohongshu.com>"
+    }
+  }
+}
