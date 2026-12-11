@@ -2,6 +2,7 @@
   'use strict';
   const button = document.getElementById('open-app');
   if (!button) return;
+  const report = window.tinytypeLaunchReport || (() => {});
   const iosLink = 'https://t.tinytypecdn.com/app/home';
   const androidStore = 'https://a.app.qq.com/o/simple.jsp?pkgname=com.tiny.type';
   const ua = navigator.userAgent || '';
@@ -15,16 +16,20 @@
 
   // Never use the iOS link as a catch-all. Unknown platforms and a delayed
   // script retain the neutral download-section anchor provided by the HTML.
+  report('platform', { isAndroid, isHarmony, isIOS, useAndroidStore });
   button.href = '#app-download';
   if (isIOS) {
     button.href = iosLink;
+    report('route', { href: button.href });
     return;
   }
-  if (!useAndroidStore) return;
+  if (!useAndroidStore) { report('unknown-platform', { href: button.href }); return; }
   button.href = 'tinytype://home';
+  report('route', { href: button.href });
   let attempt = null;
 
-  function cancel() {
+  function cancel(reason = 'reset') {
+    if (attempt) report('cancel', { reason });
     if (attempt) clearTimeout(attempt.timer);
     attempt = null;
   }
@@ -36,6 +41,7 @@
       return;
     }
     cancel();
+    report('store-request', { url: androidStore });
     window.location.assign(androidStore);
   }
 
@@ -53,14 +59,15 @@
     cancel();
     if (document.visibilityState === 'hidden') return;
     attempt = { deadline: Date.now() + 2000, timer: null };
+    report('timer-start', { delay: 2000 });
     resume();
     // Do not preventDefault: the user's tap follows tinytype://home directly.
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') cancel();
+    if (document.visibilityState === 'hidden') cancel('hidden');
     else resume();
   });
-  window.addEventListener('pagehide', cancel);
+  window.addEventListener('pagehide', () => cancel('pagehide'));
   window.addEventListener('pageshow', event => {
     if (event.persisted) cancel();
   });
