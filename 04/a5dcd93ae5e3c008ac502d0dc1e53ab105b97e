@@ -1,0 +1,30 @@
+activate/index.html
+  s_613d3153cbc790::t_9e061eb3b1b50a 30
+  s_613d3153cbc790::t_fb1ab7dda2b302 29
+activate/activate.js
+  s_613d3153cbc790::t_9e061eb3b1b50a 24
+  s_613d3153cbc790::t_fb1ab7dda2b302 19,23
+  s_613d3153cbc790::t_4439e79cd4601e 7,17
+tests/activate.cjs
+  s_613d3153cbc790::t_fb1ab7dda2b302 37-40,54
+  s_613d3153cbc790::t_4439e79cd4601e 43-51
+  s_613d3153cbc790::t_9e061eb3b1b50a 23,41,56,59,61,66
+activate/diagnostics.js
+  s_613d3153cbc790::t_fb1ab7dda2b302 32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "04a5dcd93ae5e3c008ac502d0dc1e53ab105b97e",
+  "prompts": {},
+  "sessions": {
+    "s_613d3153cbc790": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a264c4-6ce0-7351-bb74-2fe71b1f3ff9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "xingqiu <xingqiu@xiaohongshu.com>"
+    }
+  }
+}
