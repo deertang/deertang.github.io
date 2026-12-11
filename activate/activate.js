@@ -4,7 +4,7 @@
   if (!button) return;
   const report = window.tinytypeLaunchReport || (() => {});
   const iosLink = 'https://t.tinytypecdn.com/app/home';
-  const androidLink = 'slytherin://journey_detail?journey_id=157276';
+  const androidLink = 'tinytype://home';
   const ua = navigator.userAgent || '';
   const devicePlatform = navigator.userAgentData?.platform || '';
   const isAndroid = /Android/i.test(ua) || /Android/i.test(devicePlatform);

@@ -40,7 +40,7 @@ for (const [ua, platform, touch] of [
   assert.equal(p.timers.size, 0);
   assert.deepEqual(p.navigations, ['https://t.tinytypecdn.com/app/home']);
 }
-const androidLink = 'slytherin://journey_detail?journey_id=157276';
+const androidLink = 'tinytype://home';
 const homeLink = 'slytherin://home';
 for (const [ua, url, platform, touch, data] of [
   ['Android Chrome', androidLink], ['Android MicroMessenger', androidLink], ['Android wxwork', androidLink],
