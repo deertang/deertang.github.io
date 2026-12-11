@@ -1,5 +1,5 @@
 <svg width="176" height="48" viewBox="0 0 176 48" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-<g filter="url(#filter0_g_464_6455)">
+<g>
 <mask id="stroke0_464_6455" maskUnits="userSpaceOnUse" x="0.800049" y="0.799805" width="174" height="46" fill="black">
 <rect fill="white" x="0.800049" y="0.799805" width="174" height="46"/>
 <path d="M1.80005 23.7998C1.80005 11.6495 11.6498 1.7998 23.8 1.7998H151.8C163.95 1.7998 173.8 11.6495 173.8 23.7998V23.7998C173.8 35.9501 163.95 45.7998 151.8 45.7998H23.8C11.6498 45.7998 1.80005 35.9501 1.80005 23.7998V23.7998Z"/>
@@ -12,15 +12,7 @@
 <path d="M147.027 23.7998H156.573" stroke-width="1.81818" stroke-linecap="round" stroke="white"/>
 <path d="M151.8 19.0269L151.8 28.5723" stroke-width="1.81818" stroke-linecap="round" stroke="white"/>
 <defs>
-<filter id="filter0_g_464_6455" x="4.88162e-05" y="-0.000195324" width="175.6" height="47.6" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-<feFlood flood-opacity="0" result="BackgroundImageFix"/>
-<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-<feTurbulence type="fractalNoise" baseFrequency="0.041666667908430099 0.041666667908430099" numOctaves="3" seed="1663" />
-<feDisplacementMap in="shape" scale="1.6000000238418579" xChannelSelector="R" yChannelSelector="G" result="displacedImage" width="100%" height="100%" />
-<feMerge result="effect1_texture_464_6455">
-<feMergeNode in="displacedImage"/>
-</feMerge>
-</filter>
+
 <pattern id="pattern0_464_6455" patternContentUnits="objectBoundingBox" width="1" height="1">
 <use xlink:href="#image0_464_6455" transform="scale(0.00333333)"/>
 </pattern>

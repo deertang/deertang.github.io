@@ -5,7 +5,7 @@
 <g mask="url(#mask0_464_6454)">
 <rect width="33.3516" height="34.0121" transform="matrix(-0.998104 0.0615511 0.0591754 0.998248 94.828 2.4917)" fill="url(#pattern0_464_6454)"/>
 </g>
-<g filter="url(#filter0_g_464_6454)">
+<g>
 <use xlink:href="#stroke0_464_6454" fill="#FFFFF4"/>
 <mask id="stroke1_464_6454" maskUnits="userSpaceOnUse" x="0.920044" y="0.919922" width="38" height="38" fill="black">
 <rect fill="white" x="0.920044" y="0.919922" width="38" height="38"/>
@@ -25,7 +25,7 @@
 
 
 
-<g filter="url(#filter1_g_464_6454)">
+<g>
 <use xlink:href="#stroke2_464_6454" fill="#FFFFF4"/>
 <mask id="stroke3_464_6454" maskUnits="userSpaceOnUse" x="57.92" y="0.919922" width="38" height="38" fill="black">
 <rect fill="white" x="57.92" y="0.919922" width="38" height="38"/>
@@ -39,7 +39,7 @@
 <g mask="url(#mask2_464_6454)">
 <rect x="61.2384" y="4.5791" width="31.3636" height="31.7009" fill="url(#pattern3_464_6454)"/>
 </g>
-<g filter="url(#filter2_g_464_6454)">
+<g>
 <use xlink:href="#stroke4_464_6454" fill="#FFFFF4"/>
 <mask id="stroke5_464_6454" maskUnits="userSpaceOnUse" x="114.92" y="0.919922" width="38" height="38" fill="black">
 <rect fill="white" x="114.92" y="0.919922" width="38" height="38"/>
@@ -56,42 +56,18 @@
 <pattern id="pattern0_464_6454" patternContentUnits="objectBoundingBox" width="1" height="1">
 <use xlink:href="#image0_464_6454" transform="scale(0.000925926)"/>
 </pattern>
-<filter id="filter0_g_464_6454" x="-9.35793e-06" y="-0.000131428" width="39.8401" height="39.8401" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-<feFlood flood-opacity="0" result="BackgroundImageFix"/>
-<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-<feTurbulence type="fractalNoise" baseFrequency="0.0425892174243927 0.0425892174243927" numOctaves="3" seed="1663" />
-<feDisplacementMap in="shape" scale="1.8401066064834595" xChannelSelector="R" yChannelSelector="G" result="displacedImage" width="100%" height="100%" />
-<feMerge result="effect1_texture_464_6454">
-<feMergeNode in="displacedImage"/>
-</feMerge>
-</filter>
+
 <pattern id="pattern1_464_6454" patternContentUnits="objectBoundingBox" width="1" height="1">
 <use xlink:href="#image1_464_6454" transform="scale(0.00213675)"/>
 </pattern>
 <pattern id="pattern2_464_6454" patternContentUnits="objectBoundingBox" width="1" height="1">
 <use xlink:href="#image0_464_6454" transform="scale(0.000925926)"/>
 </pattern>
-<filter id="filter1_g_464_6454" x="57" y="-0.000131428" width="39.8401" height="39.8401" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-<feFlood flood-opacity="0" result="BackgroundImageFix"/>
-<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-<feTurbulence type="fractalNoise" baseFrequency="0.0425892174243927 0.0425892174243927" numOctaves="3" seed="1663" />
-<feDisplacementMap in="shape" scale="1.8401066064834595" xChannelSelector="R" yChannelSelector="G" result="displacedImage" width="100%" height="100%" />
-<feMerge result="effect1_texture_464_6454">
-<feMergeNode in="displacedImage"/>
-</feMerge>
-</filter>
+
 <pattern id="pattern3_464_6454" patternContentUnits="objectBoundingBox" width="1" height="1">
 <use xlink:href="#image2_464_6454" transform="matrix(0.00172483 0 0 0.00170648 -0.00882602 0)"/>
 </pattern>
-<filter id="filter2_g_464_6454" x="114" y="-0.000131428" width="39.8401" height="39.8401" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-<feFlood flood-opacity="0" result="BackgroundImageFix"/>
-<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-<feTurbulence type="fractalNoise" baseFrequency="0.0425892174243927 0.0425892174243927" numOctaves="3" seed="1663" />
-<feDisplacementMap in="shape" scale="1.8401066064834595" xChannelSelector="R" yChannelSelector="G" result="displacedImage" width="100%" height="100%" />
-<feMerge result="effect1_texture_464_6454">
-<feMergeNode in="displacedImage"/>
-</feMerge>
-</filter>
+
 <pattern id="pattern4_464_6454" patternContentUnits="objectBoundingBox" width="1" height="1">
 <use xlink:href="#image1_464_6454" transform="scale(0.00213675)"/>
 </pattern>
