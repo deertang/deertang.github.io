@@ -1,6 +1,13 @@
 import { name, version } from './package.json'
+import { origin } from './site-config.mjs'
 
-if (location.origin === 'https://tinytypezoo.com') {
+if (location.origin === origin) {
+  // onFST hands off from the pre-collector to an observer on document.body.
+  if (document.body) init()
+  else document.addEventListener('DOMContentLoaded', init, { once: true })
+}
+
+function init() {
   const insight = require('@xhs/apm-insight').default
   const path = location.pathname.replace(/\/index\.html$/, '/')
   const section = path.match(/^\/(activate|brief|sms)\//)?.[1] || 'website'

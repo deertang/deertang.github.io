@@ -1,6 +1,6 @@
 # 官网 APM
 
-GitHub Pages 直接托管静态文件。仅更新监控逻辑或 SDK 时需要在此目录重新打包，站点日常发布无需安装 Node 依赖。构建需要能访问 `@xhs` 的 npm 源，浏览器测试使用已安装的 Google Chrome。
+GitHub Pages 直接托管静态文件。更新监控逻辑、升级 SDK 或新增接入页面时，需要在此目录重新打包，站点日常发布无需安装 Node 依赖。构建需要能访问 `@xhs` 的 npm 源，浏览器测试使用已安装的 Google Chrome。
 
 ```sh
 cd _apm
@@ -9,6 +9,10 @@ npm run build
 npm test
 node ../tests/activate.cjs
 ```
+
+首屏内容可能在异步 SDK 加载前就已经渲染，导致 `renderPerf.fmpTime` 为 0。构建时从同一版本的 SDK 提取观察脚本，内联到各页的 `/assets/apm.js` 标签前，避免为监控额外阻塞页面下载。新增页面时，在 `site-config.mjs` 登记路径和分区，保留异步 SDK 标签，再执行构建。请勿直接编辑生成的内联脚本。
+
+验证无感首屏时间时查看 `renderPerf.fmpTime`。SDK 1.4.1 单独计算 `paintTiming.firstMeaningfulPaint`，该字段可能保持为 -1。
 
 浏览器测试在本机拦截请求，用本地页面和脚本模拟正式域名，不向生产环境发送测试数据。上线后还需检查浏览器中 APM 请求的响应，并在平台核对数据是否入库。
 

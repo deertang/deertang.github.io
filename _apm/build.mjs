@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { build } from 'esbuild'
+import { pages } from './site-config.mjs'
 
 // The static host serves this file directly, without an npm install at deploy time.
 const licenses = ['dayjs/LICENSE', 'prop-types/LICENSE', 'uuid/LICENSE.md', 'web-vitals/LICENSE']
@@ -39,3 +40,22 @@ await build({
     },
   }],
 })
+
+// Inline the observer before the async SDK without blocking first paint on another download.
+const fmp = await build({
+  entryPoints: ['fmp.js'],
+  bundle: true,
+  minify: true,
+  target: 'es2018',
+  write: false,
+})
+const prelude = `<script data-apm-fmp-pre-module>${fmp.outputFiles[0].text.trim()}</script>`
+const sdkLine = /^([ \t]*)<script async src="\/assets\/apm\.js"><\/script>$/m
+for (const path of Object.keys(pages)) {
+  const file = '..' + path + (path.endsWith('/') ? 'index.html' : '')
+  const html = readFileSync(file, 'utf8')
+  const clean = html.replace(/^[ \t]*<script data-apm-fmp-pre-module>.*?<\/script>\r?\n/m, '')
+  const next = clean.replace(sdkLine, (line, indent) => `${indent}${prelude}\n${line}`)
+  if (next === clean) throw new Error(`Missing APM script in ${file}`)
+  if (next !== html) writeFileSync(file, next)
+}

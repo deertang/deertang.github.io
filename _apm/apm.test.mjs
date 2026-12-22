@@ -3,10 +3,10 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { chromium } from 'playwright-core'
+import { origin, pages } from './site-config.mjs'
 
 const root = resolve('..')
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
-const origin = 'https://tinytypezoo.com'
 const endpoint = 'https://apm-fe.xiaohongshu.com/api/data'
 const marker = 'apm-private-marker'
 let browser
@@ -15,14 +15,14 @@ before(async () => { browser = await chromium.launch({ channel: 'chrome' }) })
 after(async () => { await browser.close() })
 
 // Serve the real static site under its production origin, but never send traffic off-machine.
-async function openSite(t, path, { host = origin, blockSdk = false } = {}) {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+async function openSite(t, path, { host = origin, sdk = 'async' } = {}) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })
   t.after(() => page.close())
   const metrics = []
   const uba = []
   const errors = []
   page.on('pageerror', err => errors.push(err.message))
-  await page.route('**/*', route => {
+  await page.route('**/*', async route => {
     const req = route.request()
     const url = new URL(req.url())
     if (url.href === endpoint) {
@@ -34,28 +34,32 @@ async function openSite(t, path, { host = origin, blockSdk = false } = {}) {
       return route.fulfill({ json: {}, headers: { 'Access-Control-Allow-Origin': '*' } })
     }
     if (url.origin !== host) return route.abort()
-    if (blockSdk && url.pathname === '/assets/apm.js') return route.abort()
+    if (url.pathname === '/assets/apm.js') {
+      if (sdk === 'blocked') return route.abort()
+      // Let the static content finish parsing before the SDK can observe it.
+      if (sdk === 'late') await page.waitForLoadState('domcontentloaded')
+    }
     if (url.pathname === '/failed') return route.fulfill({ status: 500, json: { msg: marker } })
     const file = resolve(root, '.' + decodeURIComponent(url.pathname),
       url.pathname.endsWith('/') ? 'index.html' : '')
     if (!file.startsWith(root + sep) || !existsSync(file)) return route.fulfill({ status: 404 })
+    if (sdk === 'early' && req.resourceType() === 'document') {
+      // Force a cache hit during head parsing, before document.body exists.
+      const body = readFileSync(file, 'utf8').replace('<script async src="/assets/apm.js">', '<script src="/assets/apm.js">')
+      return route.fulfill({ body, contentType: 'text/html; charset=utf-8' })
+    }
     return route.fulfill({ path: file })
   })
   await page.goto(host + path + '?token=' + marker + '&countryCode=' + marker + '#' + marker)
   return { page, metrics, uba, errors }
 }
 
-const pages = {
-  '/': 'website',
-  '/about.html': 'website',
-  '/child-policy.html': 'website',
-  '/personal-information-list.html': 'website',
-  '/privacy-policy.html': 'website',
-  '/terms-of-service.html': 'website',
-  '/third-party-list.html': 'website',
-  '/activate/': 'activate',
-  '/brief/': 'brief',
-  '/sms/': 'sms',
+function checkFirstScreen(metrics) {
+  const render = metrics.filter(m => m.measurement_name === 'renderPerf')
+  assert.equal(render.length, 1)
+  assert.ok(render[0].measurement_data.fmpTime > 0, 'Expected a positive first-screen time')
+  assert.equal(metrics.filter(m => m.measurement_name === 'pageView').length, 1)
+  assert.ok(!JSON.stringify(metrics).includes(marker))
 }
 
 describe('public site', { concurrency: 4 }, () => {
@@ -63,6 +67,9 @@ describe('public site', { concurrency: 4 }, () => {
     test(path, async t => {
       const { page, metrics, errors, uba } = await openSite(t, path)
       assert.equal(await page.locator('script[src="/assets/apm.js"]').count(), 1)
+      const prelude = page.locator('head > script[data-apm-fmp-pre-module]')
+      assert.equal(await prelude.count(), 1)
+      assert.ok(await prelude.evaluate(node => node.nextElementSibling.matches('script[async][src="/assets/apm.js"]')))
       if (path === '/') {
         await page.evaluate(() => history.pushState(null, '', '#about'))
         assert.equal(new URL(page.url()).hash, '#about')
@@ -74,10 +81,8 @@ describe('public site', { concurrency: 4 }, () => {
       // SDK 1.4.1 flushes smaller batches on a five-second timer.
       await page.waitForTimeout(5500)
       assert.deepEqual(errors, [])
-      assert.equal(metrics.filter(m => m.measurement_name === 'pageView').length, 1)
-      assert.ok(metrics.some(m => /Perf|Timing/.test(m.measurement_name)))
+      checkFirstScreen(metrics)
       assert.ok(!metrics.some(m => m.measurement_name === 'blankScreenError'))
-      assert.ok(!JSON.stringify(metrics).includes(marker))
       for (const m of metrics) {
         assert.equal(m.context_artifactName, 'tinytype-web')
         assert.equal(m.context_artifactVersion, version)
@@ -88,6 +93,18 @@ describe('public site', { concurrency: 4 }, () => {
         assert.equal(m.context_deviceId, '')
       }
       if (path === '/sms/') assert.match(uba.join(''), /tinytype-sms/)
+    })
+  }
+
+  for (const sdk of ['early', 'late']) {
+    test(`first screen with ${sdk} SDK execution`, async t => {
+      const { page, metrics, errors } = await openSite(t, '/activate/', { sdk })
+      await page.locator('.hero h1').click()
+      await page.waitForTimeout(5500)
+      assert.deepEqual(errors, [])
+      checkFirstScreen(metrics)
+      assert.equal(metrics.filter(m => m.measurement_name === 'paintTiming').length, 1)
+      assert.equal(await page.evaluate(() => window.__FST__.mutaRecords.length), 0)
     })
   }
 
@@ -122,17 +139,19 @@ describe('public site', { concurrency: 4 }, () => {
   })
 
   test('the SMS landing page still works when APM is blocked', async t => {
-    const { page, metrics, errors } = await openSite(t, '/sms/', { blockSdk: true })
+    const { page, metrics, errors } = await openSite(t, '/sms/', { sdk: 'blocked' })
     await page.locator('[data-letter="Tsuki"]').click()
     assert.ok(await page.locator('#letter-modal.open').isVisible())
     assert.deepEqual(metrics, [])
     assert.deepEqual(errors, [])
+    assert.equal(await page.evaluate(() => typeof window.__FST__), 'undefined')
   })
 
   test('local previews and the internal dashboard are excluded', async t => {
     const { page, metrics } = await openSite(t, '/activate/', { host: 'http://localhost' })
     assert.equal(await page.evaluate(() => typeof window.insight), 'undefined')
+    assert.equal(await page.evaluate(() => typeof window.__FST__), 'undefined')
     assert.deepEqual(metrics, [])
-    assert.doesNotMatch(readFileSync('../sms-dashboard/static/index.html', 'utf8'), /assets\/apm\.js/)
+    assert.doesNotMatch(readFileSync('../sms-dashboard/static/index.html', 'utf8'), /assets\/apm\.js|data-apm-fmp-pre-module/)
   })
 })
