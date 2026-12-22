@@ -108,6 +108,45 @@ describe('public site', { concurrency: 4 }, () => {
     })
   }
 
+  for (const [userAgent, platform] of [['Android Chrome', 'AndroidBrowser'], ['iPhone Safari', 'iOSBrowser']]) {
+    test(`activate reports each visible button once on ${platform}`, async t => {
+      const { page, metrics, errors } = await openSite(t, '/activate/', { userAgent, sdk: 'late' })
+      const exposures = () => metrics.filter(m => m.measurement_name === 'tinytypeActivateExposure')
+      const buttons = () => exposures().map(m => m.measurement_data.button).sort()
+      const initial = ['home-link', 'open-app']
+      const all = ['android-download', 'home-link', 'ios-download', 'open-app']
+      await t.waitFor(() => assert.deepEqual(buttons(), initial))
+
+      // Scroll while backgrounded, then restore the tab without another scroll.
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+        document.dispatchEvent(new Event('visibilitychange'))
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })
+      })
+      await page.waitForLoadState('networkidle')
+      assert.deepEqual(buttons(), initial)
+      await page.evaluate(() => {
+        delete document.visibilityState
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+      await t.waitFor(() => assert.deepEqual(buttons(), all))
+      await page.locator('#open-app').scrollIntoViewIfNeeded()
+      await page.locator('#android-download').scrollIntoViewIfNeeded()
+      await page.waitForLoadState('networkidle')
+      assert.deepEqual(buttons(), all)
+      assert.ok(!metrics.some(m => m.measurement_name === 'tinytypeActivateClick'))
+      for (const m of exposures()) {
+        assert.equal(m.context_platform, platform)
+        assert.equal(m.context_matchedPath, '/activate/')
+        assert.deepEqual(Object.keys(m.measurement_data), ['button'])
+        assert.ok(m.context_pageSessionId)
+      }
+      assert.equal(new Set(exposures().map(m => m.context_pageSessionId)).size, 1)
+      assert.ok(!JSON.stringify(exposures()).includes(marker))
+      assert.deepEqual(errors, [])
+    })
+  }
+
   test('activate reports one custom click per link without waiting for the collector', async t => {
     const { page, metrics, errors, uba } = await openSite(t, '/activate/', { userAgent: 'iPhone Safari' })
     await page.waitForFunction(() => window.insight?.isReady)
@@ -135,6 +174,8 @@ describe('public site', { concurrency: 4 }, () => {
     ])
     const clicks = metrics.filter(m => m.measurement_name === point)
     assert.deepEqual(clicks.map(m => m.measurement_data), targets.map(button => ({ button })))
+    const exposures = metrics.filter(m => m.measurement_name === 'tinytypeActivateExposure')
+    assert.equal(new Set([...clicks, ...exposures].map(m => m.context_pageSessionId)).size, 1)
     for (const m of clicks) {
       assert.equal(m.context_artifactName, 'tinytype-web')
       assert.equal(m.context_matchedPath, '/activate/')
