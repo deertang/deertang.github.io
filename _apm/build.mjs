@@ -28,7 +28,7 @@ await build({
     'process.env.APP_NAME': 'undefined',
     'process.env.APP_VERSION': 'undefined',
   },
-  inject: ['./page-url.js'],
+  inject: ['./page-url.js', './storage.js'],
   plugins: [{
     name: 'sdk-version-only',
     setup(build) {

@@ -1,10 +1,23 @@
 import { name, version } from './package.json'
 import { origin } from './site-config.mjs'
+import { localStorage } from './storage.js'
+import { v4 as uuidv4, validate as isUuid } from 'uuid'
 
 if (location.origin === origin) {
   // onFST hands off from the pre-collector to an observer on document.body.
   if (document.body) init()
   else document.addEventListener('DOMContentLoaded', init, { once: true })
+}
+
+function getVisitorId() {
+  const key = 'tinytype_apm_visitor_id'
+  const stored = localStorage.getItem(key)
+  if (isUuid(stored) && stored[14] === '4') return stored
+
+  const id = uuidv4()
+  localStorage.setItem(key, id)
+  // A per-load ID would inflate UV when the browser refuses persistence.
+  return localStorage.getItem(key) === id ? id : ''
 }
 
 function init() {
@@ -20,7 +33,7 @@ function init() {
     debug: false,
     pageView: { routeMode: 'history' },
     blankScreen: { autoCheckBS: true, domThreshold: 1, screenshot: false, preload: false },
-    getUserInfo: async () => ({ user: { type: 'User', value: { userId: '' } } }),
+    getUserInfo: async () => ({ user: { type: 'User', value: { userId: getVisitorId() } } }),
     setCustomDimensions: async () => ({ c1: section }),
     beforeSend(metric) {
       const { measurement_name: type, measurement_data: data } = metric

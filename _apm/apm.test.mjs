@@ -9,15 +9,18 @@ const root = resolve('..')
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 const endpoint = 'https://apm-fe.xiaohongshu.com/api/data'
 const marker = 'apm-private-marker'
+const visitorKey = 'tinytype_apm_visitor_id'
+const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 let browser
 
 before(async () => { browser = await chromium.launch({ channel: 'chrome' }) })
 after(async () => { await browser.close() })
 
 // Serve the real static site under its production origin, but never send traffic off-machine.
-async function openSite(t, path, { host = origin, sdk = 'async', userAgent } = {}) {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', userAgent })
+async function openSite(t, path, { host = origin, sdk = 'async', userAgent, storageState, initScript } = {}) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', userAgent, storageState })
   t.after(() => page.close())
+  if (initScript) await page.addInitScript(initScript, visitorKey)
   const metrics = []
   const uba = []
   const errors = []
@@ -54,6 +57,16 @@ async function openSite(t, path, { host = origin, sdk = 'async', userAgent } = {
   return { page, metrics, uba, errors }
 }
 
+async function storedVisitor(page) {
+  return page.evaluate(key => localStorage.getItem(key), visitorKey)
+}
+
+async function waitForView(t, metrics, count = 1) {
+  await t.waitFor(() => {
+    assert.equal(metrics.filter(m => m.measurement_name === 'pageView').length, count)
+  }, { timeout: 8000 })
+}
+
 function checkFirstScreen(metrics) {
   const render = metrics.filter(m => m.measurement_name === 'renderPerf')
   assert.equal(render.length, 1)
@@ -83,16 +96,93 @@ describe('public site', { concurrency: 4 }, () => {
       assert.deepEqual(errors, [])
       checkFirstScreen(metrics)
       assert.ok(!metrics.some(m => m.measurement_name === 'blankScreenError'))
+      const visitor = await storedVisitor(page)
+      assert.match(visitor, uuidV4)
       for (const m of metrics) {
         assert.equal(m.context_artifactName, 'tinytype-web')
         assert.equal(m.context_artifactVersion, version)
         assert.equal(m.context_matchedPath, path)
         assert.equal(m.context_route, origin + path)
         assert.equal(m.custom_c1, section)
-        assert.equal(m.context_userId, '')
+        assert.equal(m.context_userId, visitor)
         assert.equal(m.context_deviceId, '')
       }
-      if (path === '/sms/') assert.match(uba.join(''), /tinytype-sms/)
+      if (path === '/sms/') {
+        assert.match(uba.join(''), /tinytype-sms/)
+        assert.ok(!uba.join('').includes(visitor))
+        assert.notEqual(await page.evaluate(() => localStorage.getItem('tinytype_sms_uid')), visitor)
+      }
+    })
+  }
+
+  test('visitor survives reload, navigation and restored storage, and resets with site data', async t => {
+    const { page, metrics, errors } = await openSite(t, '/activate/')
+    await waitForView(t, metrics)
+    const visitor = await storedVisitor(page)
+    assert.match(visitor, uuidV4)
+    await page.reload()
+    await waitForView(t, metrics, 2)
+    assert.equal(await storedVisitor(page), visitor)
+    const other = await openSite(t, '/activate/')
+    await waitForView(t, other.metrics)
+    const views = [...metrics, ...other.metrics].filter(m => m.measurement_name === 'pageView')
+    assert.equal(new Set(views.map(m => m.context_pageSessionId)).size, 3)
+    assert.equal(new Set(views.map(m => m.context_userId)).size, 2)
+    assert.match(views[2].context_userId, uuidV4)
+    assert.notEqual(views[2].context_userId, visitor)
+
+    await page.goto(origin + '/brief/')
+    await waitForView(t, metrics, 3)
+    assert.ok(metrics.some(m => m.context_matchedPath === '/brief/'))
+    assert.ok(metrics.every(m => m.context_userId === visitor))
+    assert.deepEqual(errors, [])
+
+    const storageState = await page.context().storageState()
+    const restored = await openSite(t, '/activate/', { storageState })
+    await waitForView(t, restored.metrics)
+    assert.ok(restored.metrics.every(m => m.context_userId === visitor))
+    await restored.page.evaluate(() => localStorage.clear())
+    await restored.page.reload()
+    await waitForView(t, restored.metrics, 2)
+    const next = await storedVisitor(restored.page)
+    assert.match(next, uuidV4)
+    assert.notEqual(next, visitor)
+
+    assert.equal(restored.metrics.findLast(m => m.measurement_name === 'pageView').context_userId, next)
+  })
+
+  test('an invalid stored value is never sent as a visitor ID', async t => {
+    const { page, metrics } = await openSite(t, '/activate/', {
+      initScript: key => localStorage.setItem(key, 'private-value@example.com'),
+    })
+    await waitForView(t, metrics)
+    const visitor = await storedVisitor(page)
+    assert.match(visitor, uuidV4)
+    assert.ok(metrics.every(m => m.context_userId === visitor))
+    assert.ok(!JSON.stringify(metrics).includes('private-value@example.com'))
+  })
+
+  for (const [reason, initScript] of [
+    ['blocked', () => Object.defineProperty(window, 'localStorage', {
+      get() { throw new DOMException('Storage blocked', 'SecurityError') },
+    })],
+    ['full', key => {
+      const setItem = Storage.prototype.setItem
+      Storage.prototype.setItem = function (name, value) {
+        if (name === key) throw new DOMException('Storage full', 'QuotaExceededError')
+        return setItem.call(this, name, value)
+      }
+    }],
+  ]) {
+    test(`visitor stays unset when storage is ${reason}`, async t => {
+      const { page, metrics, errors } = await openSite(t, '/activate/', { initScript })
+      await waitForView(t, metrics)
+      await page.route('https://a.app.qq.com/**', route => route.fulfill({ status: 204 }))
+      await page.locator('#android-download').click()
+      await t.waitFor(() => assert.ok(metrics.some(m => m.measurement_name === 'tinytypeActivateClick')))
+      assert.ok(metrics.some(m => m.measurement_name === 'tinytypeActivateExposure'))
+      assert.ok(metrics.every(m => m.context_userId === '' && m.context_deviceId === ''))
+      assert.deepEqual(errors, [])
     })
   }
 
@@ -175,12 +265,15 @@ describe('public site', { concurrency: 4 }, () => {
     const clicks = metrics.filter(m => m.measurement_name === point)
     assert.deepEqual(clicks.map(m => m.measurement_data), targets.map(button => ({ button })))
     const exposures = metrics.filter(m => m.measurement_name === 'tinytypeActivateExposure')
+    const visitor = await storedVisitor(page)
+    assert.match(visitor, uuidV4)
+    assert.ok(exposures.length && exposures.every(m => m.context_userId === visitor))
     assert.equal(new Set([...clicks, ...exposures].map(m => m.context_pageSessionId)).size, 1)
     for (const m of clicks) {
       assert.equal(m.context_artifactName, 'tinytype-web')
       assert.equal(m.context_matchedPath, '/activate/')
       assert.equal(m.custom_c1, 'activate')
-      assert.equal(m.context_userId, '')
+      assert.equal(m.context_userId, visitor)
       assert.equal(m.context_deviceId, '')
     }
     assert.ok(!JSON.stringify(clicks).includes(marker))
@@ -223,12 +316,14 @@ describe('public site', { concurrency: 4 }, () => {
     await page.locator('[data-letter="Tsuki"]').click()
     assert.ok(await page.locator('#letter-modal.open').isVisible())
     assert.deepEqual(metrics, [])
+    assert.equal(await storedVisitor(page), null)
     assert.deepEqual(errors, [])
     assert.equal(await page.evaluate(() => typeof window.__FST__), 'undefined')
   })
 
   test('local previews and the internal dashboard are excluded', async t => {
     const { page, metrics } = await openSite(t, '/activate/', { host: 'http://localhost' })
+    assert.equal(await storedVisitor(page), null)
     assert.equal(await page.evaluate(() => typeof window.insight), 'undefined')
     assert.equal(await page.evaluate(() => typeof window.__FST__), 'undefined')
     assert.deepEqual(metrics, [])
