@@ -15,8 +15,8 @@ before(async () => { browser = await chromium.launch({ channel: 'chrome' }) })
 after(async () => { await browser.close() })
 
 // Serve the real static site under its production origin, but never send traffic off-machine.
-async function openSite(t, path, { host = origin, sdk = 'async' } = {}) {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })
+async function openSite(t, path, { host = origin, sdk = 'async', userAgent } = {}) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', userAgent })
   t.after(() => page.close())
   const metrics = []
   const uba = []
@@ -107,6 +107,45 @@ describe('public site', { concurrency: 4 }, () => {
       assert.equal(await page.evaluate(() => window.__FST__.mutaRecords.length), 0)
     })
   }
+
+  test('activate reports one custom click per link without waiting for the collector', async t => {
+    const { page, metrics, errors, uba } = await openSite(t, '/activate/', { userAgent: 'iPhone Safari' })
+    await page.waitForFunction(() => window.insight?.isReady)
+    const destinations = []
+    // The 204 keeps this document active without opening a store or an installed app.
+    await page.route('**/*', route => {
+      if (!route.request().isNavigationRequest()) return route.fallback()
+      destinations.push(route.request().url())
+      return route.fulfill({ status: 204 })
+    })
+    await page.locator('.hero h1').click()
+    const point = 'tinytypeActivateClick'
+    const targets = ['home-link', 'open-app', 'ios-download', 'android-download']
+    for (const selector of ['header a img', '#open-app', '#ios-download svg', '#android-download span']) {
+      const [response] = await Promise.all([
+        page.waitForResponse(res => res.url() === endpoint &&
+          res.request().postData()?.includes(point), { timeout: 2500 }),
+        page.locator(selector).click(),
+      ])
+      assert.equal(response.request().headers().batch, 'false')
+    }
+    assert.deepEqual(destinations, [
+      origin + '/', 'https://t.tinytypecdn.com/app/home',
+      'https://apps.apple.com/app/id6749688592', 'https://a.app.qq.com/o/simple.jsp?pkgname=com.tiny.type',
+    ])
+    const clicks = metrics.filter(m => m.measurement_name === point)
+    assert.deepEqual(clicks.map(m => m.measurement_data), targets.map(button => ({ button })))
+    for (const m of clicks) {
+      assert.equal(m.context_artifactName, 'tinytype-web')
+      assert.equal(m.context_matchedPath, '/activate/')
+      assert.equal(m.custom_c1, 'activate')
+      assert.equal(m.context_userId, '')
+      assert.equal(m.context_deviceId, '')
+    }
+    assert.ok(!JSON.stringify(clicks).includes(marker))
+    assert.deepEqual(uba, [])
+    assert.deepEqual(errors, [])
+  })
 
   test('JS, resource and HTTP errors retain diagnostics without URL parameters or bodies', async t => {
     const { page, metrics } = await openSite(t, '/activate/')

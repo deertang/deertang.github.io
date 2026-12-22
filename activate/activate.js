@@ -25,10 +25,30 @@
     window.addEventListener('pagehide', () => clearTimeout(fallbackTimer));
   }
 
+  function ignoreClick(event) {
+    return event.defaultPrevented || event.button > 0
+      || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+  }
+
+  // Capture the user's action before the launch handler changes location.
+  // The Android timeout navigates directly and must not count as a store click.
+  const clickTargets = new Set(['home-link', 'open-app', 'ios-download', 'android-download']);
+  document.addEventListener('click', event => {
+    if (ignoreClick(event)) return;
+    const target = event.target.closest('a')?.id;
+    if (!clickTargets.has(target)) return;
+    const send = () => window.insight?.flush({
+      measurement_name: 'tinytypeActivateClick',
+      measurement_data: { button: target },
+    });
+    if (window.insight) send();
+    else if (document.readyState !== 'complete') window.addEventListener('load', send, { once: true });
+  }, true);
+
   report('platform', { isAndroid, isHarmony, isIOS, useAndroidStore });
   report('route', { url });
   button.addEventListener('click', event => {
-    if (event.defaultPrevented || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (ignoreClick(event)) return;
     event.preventDefault();
     if (androidStore && document.visibilityState === 'visible') {
       clearTimeout(fallbackTimer);
