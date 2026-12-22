@@ -1,0 +1,14 @@
+{
+  "name": "tinytype-web",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test apm.test.mjs"
+  },
+  "devDependencies": {
+    "@xhs/apm-insight": "1.4.1",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.63.0"
+  }
+}

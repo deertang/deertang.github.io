@@ -2,3 +2,5 @@
 .uba-verification/
 .DS_Store
 *.apk
+
+/_apm/node_modules/
