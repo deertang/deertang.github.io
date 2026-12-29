@@ -13,10 +13,39 @@ const visitorKey = 'tinytype_apm_visitor_id'
 const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 let browser
 
-before(async () => { browser = await chromium.launch({ channel: 'chrome' }) })
+before(async () => { browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome' }) })
 after(async () => { await browser.close() })
 
-// Serve the real static site under its production origin, but never send traffic off-machine.
+describe('migration to www.tinytype.com', { concurrency: 4 }, () => {
+  const source = 'https://entry.test/'
+  const target = 'https://www.tinytype.com'
+  const suffix = '?from=wechat&item=a%2Fb&item=%E4%B8%AD#section-2'
+  for (const path of [...Object.keys(pages), '/sms-dashboard/static/']) {
+    const file = resolve(root, '.' + path, path.endsWith('/') ? 'index.html' : '')
+    const paths = [path, path.endsWith('/') ? path + 'index.html' : path.slice(0, -5)]
+    test(path, async t => {
+      const page = await browser.newPage({ serviceWorkers: 'block' })
+      t.after(() => page.close())
+      await page.route('**/*', route => {
+        const req = route.request()
+        if (req.resourceType() !== 'document') return route.abort()
+        const url = new URL(req.url())
+        if (url.origin === origin) return route.fulfill({ path: file })
+        if (url.href === source || url.origin === target) return route.fulfill({ body: 'OK', contentType: 'text/html' })
+        return route.abort()
+      })
+      await page.goto(source)
+      for (const entry of paths) {
+        await page.goto(origin + entry + suffix, { waitUntil: 'commit' })
+        await page.waitForURL(target + entry + suffix, { timeout: 5000 })
+        await page.goBack()
+        assert.equal(page.url(), source)
+      }
+    })
+  }
+})
+
+// Test the legacy analytics independently, without sending traffic off-machine.
 async function openSite(t, path, { host = origin, sdk = 'async', userAgent, storageState, initScript } = {}) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', userAgent, storageState })
   t.after(() => page.close())
@@ -46,9 +75,13 @@ async function openSite(t, path, { host = origin, sdk = 'async', userAgent, stor
     const file = resolve(root, '.' + decodeURIComponent(url.pathname),
       url.pathname.endsWith('/') ? 'index.html' : '')
     if (!file.startsWith(root + sep) || !existsSync(file)) return route.fulfill({ status: 404 })
-    if (sdk === 'early' && req.resourceType() === 'document') {
-      // Force a cache hit during head parsing, before document.body exists.
-      const body = readFileSync(file, 'utf8').replace('<script async src="/assets/apm.js">', '<script src="/assets/apm.js">')
+    if (url.origin === origin && req.resourceType() === 'document') {
+      // Only the analytics fixture skips the redirect. Local previews use the original HTML.
+      let body = readFileSync(file, 'utf8').replace(/<script data-site-redirect>[^<]*<\/script>/, '')
+      if (sdk === 'early') {
+        // Force a cache hit during head parsing, before document.body exists.
+        body = body.replace('<script async src="/assets/apm.js">', '<script src="/assets/apm.js">')
+      }
       return route.fulfill({ body, contentType: 'text/html; charset=utf-8' })
     }
     return route.fulfill({ path: file })
@@ -75,7 +108,7 @@ function checkFirstScreen(metrics) {
   assert.ok(!JSON.stringify(metrics).includes(marker))
 }
 
-describe('public site', { concurrency: 4 }, () => {
+describe('legacy site analytics without the redirect', { concurrency: 4 }, () => {
   for (const [path, section] of Object.entries(pages)) {
     test(path, async t => {
       const { page, metrics, errors, uba } = await openSite(t, path)
